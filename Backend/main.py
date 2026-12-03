@@ -1,9 +1,13 @@
+from typing import Annotated
+
 import schemas
-from models import Application
-from fastapi.middleware.cors import CORSMiddleware
 from database import get_db
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from models import Application
 from sqlalchemy.orm import Session
+
+DBSession = Annotated[Session, Depends(get_db)]
 
 app = FastAPI()
 
@@ -17,14 +21,13 @@ app.add_middleware(
 
 
 @app.get("/applications")
-def get_applications(db: Session = Depends(get_db)):
-
+def get_applications(db: DBSession):
     return db.query(Application).all()
 
 
-# Getting a specific applicaiton
+# Getting a specific application
 @app.get("/applications/{application_id}")
-def get_application(application_id: int, db: Session = Depends(get_db)):
+def get_application(application_id: int, db: DBSession):
 
     application = db.query(Application).filter(Application.id == application_id).first()
 
@@ -35,9 +38,7 @@ def get_application(application_id: int, db: Session = Depends(get_db)):
 
 
 @app.post("/applications")
-def create_application(
-    application: schemas.ApplicationCreate, db: Session = Depends(get_db)
-):
+def create_application(application: schemas.ApplicationCreate, db: DBSession):
 
     new_application = Application(
         company=application.company,
@@ -61,7 +62,7 @@ def create_application(
 
 
 @app.delete("/applications/{application_id}")
-def delete_application(application_id: int, db: Session = Depends(get_db)):
+def delete_application(application_id: int, db: DBSession):
 
     application = db.query(Application).filter(Application.id == application_id).first()
 
@@ -78,7 +79,7 @@ def delete_application(application_id: int, db: Session = Depends(get_db)):
 def update_application(
     application_id: int,
     updated_application: schemas.ApplicationCreate,
-    db: Session = Depends(get_db),
+    db: DBSession,
 ):
 
     application = db.query(Application).filter(Application.id == application_id).first()
