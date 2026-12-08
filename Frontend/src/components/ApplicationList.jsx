@@ -1,7 +1,7 @@
-import { Fragment } from "react"
-import { Link } from "react-router-dom"
-import { formatCurrency } from "../utils/formatCurrency"
-import EditApplicationForm from "./EditApplicationForm"
+import { Fragment } from "react";
+import { Link } from "react-router-dom";
+import { formatCurrency } from "../utils/formatCurrency";
+import EditApplicationForm from "./EditApplicationForm";
 
 function ApplicationList({
   applications,
@@ -36,8 +36,13 @@ function ApplicationList({
                 <select
                   className={`status status-select ${application.status}`}
                   value={application.status}
+                  disabled={editingApplication?.id === application.id}
                   onChange={(event) =>
-                    handleStatusUpdate(application.id, event.target.value, application)
+                    handleStatusUpdate(
+                      application.id,
+                      event.target.value,
+                      application,
+                    )
                   }
                 >
                   <option value="applied">APPLIED</option>
@@ -49,9 +54,7 @@ function ApplicationList({
             </div>
 
             {application.notes && (
-              <p className="application-notes">
-                {application.notes}
-              </p>
+              <p className="application-notes">{application.notes}</p>
             )}
 
             <div className="application-actions">
@@ -98,7 +101,7 @@ function ApplicationList({
         </Fragment>
       ))}
     </>
-  )
+  );
 }
 
-export default ApplicationList
+export default ApplicationList;
