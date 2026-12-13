@@ -1,5 +1,6 @@
-from pydantic import BaseModel
-from datetime import date
+from pydantic import BaseModel, EmailStr, Field, ConfigDict
+from datetime import date, datetime
+
 
 class ApplicationCreate(BaseModel):
     company: str
@@ -13,3 +14,16 @@ class ApplicationCreate(BaseModel):
     interview_date: date | None = None
     follow_up_date: date | None = None
     follow_up_completed: bool = False
+
+
+class UserCreate(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=15, max_length=128)
+
+
+class UserResponse(BaseModel):
+    id: int
+    email: EmailStr
+    created_at: datetime
+    is_active: bool
+    model_config = ConfigDict(from_attributes=True)

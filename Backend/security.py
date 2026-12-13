@@ -10,11 +10,3 @@ def hash_password(password: str) -> str:
 
 def verify_password(password: str, hashed_password: str) -> bool:
     return password_hash.verify(password, hashed_password)
-
-
-if __name__ == "__main__":
-    hashed = hash_password("ApplyTrack123!")
-
-    print(hashed)
-    print(verify_password("ApplyTrack123!", hashed))
-    print(verify_password("WrongPassword", hashed))

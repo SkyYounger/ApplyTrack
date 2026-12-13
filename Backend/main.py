@@ -2,10 +2,16 @@ from typing import Annotated
 
 import schemas
 from database import get_db
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.exception_handlers import request_validation_exception_handler
 from models import Application
 from sqlalchemy.orm import Session
+from models import Application, User
+from security import hash_password
+from sqlalchemy.exc import IntegrityError
 
 DBSession = Annotated[Session, Depends(get_db)]
 
@@ -59,6 +65,48 @@ def create_application(application: schemas.ApplicationCreate, db: DBSession):
     db.refresh(new_application)
 
     return new_application
+
+
+@app.post("/auth/register", response_model=schemas.UserResponse, status_code=201)
+def register_user(user: schemas.UserCreate, db: DBSession):
+    email = user.email.lower()
+
+    existing_user = db.query(User).filter(User.email == email).first()
+
+    if existing_user:
+        raise HTTPException(status_code=409, detail="Email already registered")
+    new_user = User(
+        email=email,
+        hashed_password=hash_password(user.password),
+    )
+
+    db.add(new_user)
+
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+
+        if exc.orig.diag.constraint_name == "users_email_key":
+            raise HTTPException(
+                status_code=409, detail="Email already registered"
+            ) from exc
+
+        raise
+
+    db.refresh(new_user)
+
+    return new_user
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    if request.url.path.startswith("/auth/"):
+        return JSONResponse(
+            status_code=422, content={"detail": "Invalid authentication input"}
+        )
+
+    return await request_validation_exception_handler(request, exc)
 
 
 @app.delete("/applications/{application_id}")
