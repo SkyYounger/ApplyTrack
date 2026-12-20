@@ -12,9 +12,11 @@ from sqlalchemy.orm import Session
 from models import Application, User
 from security import hash_password, create_access_token
 from sqlalchemy.exc import IntegrityError
-from auth import authenticate_user
+from auth import authenticate_user, get_current_user
 
 DBSession = Annotated[Session, Depends(get_db)]
+
+CurrentUser = Annotated[User, Depends(get_current_user)]
 
 app = FastAPI()
 
@@ -113,6 +115,11 @@ def login_user(user: schemas.UserLogin, db: DBSession):
     token = create_access_token(authentication_check.id)
 
     return {"access_token": token, "token_type": "bearer"}
+
+
+@app.get("/auth/me", response_model=schemas.UserResponse)
+def get_me(current_user: CurrentUser):
+    return current_user
 
 
 @app.exception_handler(RequestValidationError)

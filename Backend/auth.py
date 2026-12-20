@@ -1,8 +1,16 @@
+from typing import Annotated
+
+from database import get_db
+from fastapi import Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from models import User
-from security import verify_password, hash_password
+from security import decode_access_token, hash_password, verify_password
 from sqlalchemy.orm import Session
 
 DUMMY_HASH = hash_password("dummy-password-not-for-login")
+bearer_scheme = HTTPBearer()
+
+BearerToken = Annotated[HTTPAuthorizationCredentials, Depends(bearer_scheme)]
 
 
 def authenticate_user(
@@ -27,17 +35,27 @@ def authenticate_user(
     return user
 
 
-if __name__ == "__main__":
-    from database import SessionLocal
+def get_current_user(
+    credentials: BearerToken,
+    db: Annotated[Session, Depends(get_db)],
+) -> User:
+    token = credentials.credentials
 
-    with SessionLocal() as db:
-        print(
-            authenticate_user("test@example.com", "ApplyTrackTest123!", db) is not None
+    user_id = decode_access_token(token)
+
+    if user_id is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Could not validate credentials",
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
-        print(authenticate_user("test@example.com", "WrongPassword", db) is not None)
+    user = db.query(User).filter(User.id == user_id).first()
 
-        print(
-            authenticate_user("nonexistent@example.com", "WrongPassword", db)
-            is not None
+    if user is None or not user.is_active:
+        raise HTTPException(
+            status_code=401,
+            detail="Could not validate credentials",
+            headers={"WWW-Authenticate": "Bearer"},
         )
+    return user

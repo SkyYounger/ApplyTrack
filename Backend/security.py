@@ -32,3 +32,24 @@ def create_access_token(user_id: int) -> str:
     exp = current_time + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     payload = {"sub": str(user_id), "iat": current_time, "exp": exp}
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+
+
+def decode_access_token(token: str) -> int | None:
+    try:
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM],
+            options={"require": ["sub", "iat", "exp"]},
+        )
+
+        sub = payload["sub"]
+
+        user_id = int(sub)
+
+        if user_id > 0:
+            return user_id
+        return None
+
+    except (jwt.InvalidTokenError, ValueError):
+        return None
