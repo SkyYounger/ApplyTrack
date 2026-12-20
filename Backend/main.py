@@ -10,8 +10,9 @@ from fastapi.exception_handlers import request_validation_exception_handler
 from models import Application
 from sqlalchemy.orm import Session
 from models import Application, User
-from security import hash_password
+from security import hash_password, create_access_token
 from sqlalchemy.exc import IntegrityError
+from auth import authenticate_user
 
 DBSession = Annotated[Session, Depends(get_db)]
 
@@ -19,7 +20,7 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -97,6 +98,21 @@ def register_user(user: schemas.UserCreate, db: DBSession):
     db.refresh(new_user)
 
     return new_user
+
+
+@app.post("/auth/login", response_model=schemas.TokenResponse)
+def login_user(user: schemas.UserLogin, db: DBSession):
+    authentication_check = authenticate_user(user.email, user.password, db)
+
+    if authentication_check is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    token = create_access_token(authentication_check.id)
+
+    return {"access_token": token, "token_type": "bearer"}
 
 
 @app.exception_handler(RequestValidationError)
