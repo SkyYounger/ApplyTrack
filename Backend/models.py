@@ -1,11 +1,27 @@
 from database import Base
-from sqlalchemy import Boolean, Column, Date, DateTime, Integer, String, func, true
+from sqlalchemy import (
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    func,
+    true,
+)
 
 
 class Application(Base):
     __tablename__ = "applications"
 
     id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", name="fk_applications_user_id"),
+        nullable=True,
+        index=True,
+    )
 
     company = Column(String)
     job_title = Column(String)
