@@ -19,7 +19,7 @@ class Application(Base):
     user_id = Column(
         Integer,
         ForeignKey("users.id", name="fk_applications_user_id"),
-        nullable=True,
+        nullable=False,
         index=True,
     )
 

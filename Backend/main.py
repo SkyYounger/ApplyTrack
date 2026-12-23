@@ -1,18 +1,17 @@
 from typing import Annotated
 
 import schemas
+from auth import authenticate_user, get_current_user
 from database import get_db
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
 from fastapi.exception_handlers import request_validation_exception_handler
-from models import Application
-from sqlalchemy.orm import Session
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from models import Application, User
-from security import hash_password, create_access_token
+from security import create_access_token, hash_password
 from sqlalchemy.exc import IntegrityError
-from auth import authenticate_user, get_current_user
+from sqlalchemy.orm import Session
 
 DBSession = Annotated[Session, Depends(get_db)]
 
@@ -30,15 +29,21 @@ app.add_middleware(
 
 
 @app.get("/applications")
-def get_applications(db: DBSession):
-    return db.query(Application).all()
+def get_applications(db: DBSession, current_user: CurrentUser):
+    return db.query(Application).filter(Application.user_id == current_user.id).all()
 
 
 # Getting a specific application
 @app.get("/applications/{application_id}")
-def get_application(application_id: int, db: DBSession):
+def get_application(application_id: int, db: DBSession, current_user: CurrentUser):
 
-    application = db.query(Application).filter(Application.id == application_id).first()
+    application = (
+        db.query(Application)
+        .filter(
+            Application.id == application_id, Application.user_id == current_user.id
+        )
+        .first()
+    )
 
     if application is None:
         raise HTTPException(status_code=404, detail="Application not found")
@@ -47,9 +52,12 @@ def get_application(application_id: int, db: DBSession):
 
 
 @app.post("/applications")
-def create_application(application: schemas.ApplicationCreate, db: DBSession):
+def create_application(
+    application: schemas.ApplicationCreate, db: DBSession, current_user: CurrentUser
+):
 
     new_application = Application(
+        user_id=current_user.id,
         company=application.company,
         job_title=application.job_title,
         status=application.status,
@@ -133,9 +141,15 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 
 @app.delete("/applications/{application_id}")
-def delete_application(application_id: int, db: DBSession):
+def delete_application(application_id: int, db: DBSession, current_user: CurrentUser):
 
-    application = db.query(Application).filter(Application.id == application_id).first()
+    application = (
+        db.query(Application)
+        .filter(
+            Application.id == application_id, Application.user_id == current_user.id
+        )
+        .first()
+    )
 
     if application is None:
         raise HTTPException(status_code=404, detail="Application not found")
@@ -151,9 +165,16 @@ def update_application(
     application_id: int,
     updated_application: schemas.ApplicationCreate,
     db: DBSession,
+    current_user: CurrentUser,
 ):
 
-    application = db.query(Application).filter(Application.id == application_id).first()
+    application = (
+        db.query(Application)
+        .filter(
+            Application.id == application_id, Application.user_id == current_user.id
+        )
+        .first()
+    )
 
     if application is None:
         raise HTTPException(status_code=404, detail="Application not found")
